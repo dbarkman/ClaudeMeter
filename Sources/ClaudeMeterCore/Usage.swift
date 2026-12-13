@@ -26,11 +26,13 @@ public struct Usage: Equatable {
     /// The higher of the limits the plan has, which sets the menu bar color.
     public var highestUsed: Double { max(sessionUsed ?? 0, weekUsed) }
 
-    /// The menu bar text: "51/25" (session/week), or "25" when the plan has only a weekly limit.
-    public var menuTitle: String {
+    /// The menu bar text: session used / week used / week elapsed, such as "51/25/35",
+    /// or "25/35" when the plan has only a weekly limit.
+    public func menuTitle(now: Date) -> String {
         let week = Int(weekUsed.rounded())
-        guard let sessionUsed else { return "\(week)" }
-        return "\(Int(sessionUsed.rounded()))/\(week)"
+        let elapsed = Int((weekElapsedFraction(now: now) * 100).rounded())
+        guard let sessionUsed else { return "\(week)/\(elapsed)" }
+        return "\(Int(sessionUsed.rounded()))/\(week)/\(elapsed)"
     }
 
     /// How far through the current week we are, 0...1.

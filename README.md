@@ -8,11 +8,12 @@ The menu bar item follows your plan's limits:
 
 | Plan | Menu bar | Meaning |
 |---|---|---|
-| Session and weekly limits (Pro, Max 5x) | `51/25` | 51% of the current session used, 25% of the week used |
-| Weekly limit only (Max 20x) | `25` | 25% of the week used |
+| Session and weekly limits (Pro, Max 5x) | `51/25/35` | 51% of the current session used, 25% of the week used, 35% of the week gone by |
+| Weekly limit only (Max 20x) | `25/35` | 25% of the week used, 35% of the week gone by |
 
-Its color follows the higher number. Switching plans needs no setup: ClaudeMeter reads
-which limits the plan has on every refresh.
+The last number is time, not usage: when the week-used number is below it, you are under
+pace for the week. The color follows the higher of the usage numbers. Switching plans needs
+no setup: ClaudeMeter reads which limits the plan has on every refresh.
 
 ## What the panel shows
 

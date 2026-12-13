@@ -39,21 +39,33 @@ struct ParsingTests {
         #expect(usage.sessionLeft == nil)
         #expect(!usage.hasSessionLimit)
         #expect(usage.weekUsed == 29)
-        #expect(usage.menuTitle == "29")
         #expect(usage.highestUsed == 29)
     }
 
     @Test func missingSessionKeyMeansNoSession() throws {
         let usage = try UsageService.parse(Data(#"{"seven_day":{"utilization":12}}"#.utf8), now: now)
         #expect(usage.sessionUsed == nil)
-        #expect(usage.menuTitle == "12")
     }
 
     @Test func sessionPlanShowsBoth() throws {
         let json = #"{"five_hour":{"utilization":51.4},"seven_day":{"utilization":24.6}}"#
         let usage = try UsageService.parse(Data(json.utf8), now: now)
-        #expect(usage.menuTitle == "51/25")
+        #expect(usage.sessionUsed == 51.4)
         #expect(usage.highestUsed == 51.4)
+    }
+
+    @Test func menuTitleWithSessionShowsSessionWeekAndElapsed() {
+        let resets = now.addingTimeInterval(4.55 * 86_400) // 35% of the week gone
+        let usage = Usage(sessionUsed: 50.4, sessionResetsAt: nil, weekUsed: 24.6, weekResetsAt: resets, fetchedAt: now)
+        #expect(usage.menuTitle(now: now) == "50/25/35")
+    }
+
+    @Test func menuTitleWeekOnlyShowsWeekAndElapsed() {
+        let resets = now.addingTimeInterval(4.55 * 86_400)
+        let usage = Usage(sessionUsed: nil, sessionResetsAt: nil, weekUsed: 25, weekResetsAt: resets, fetchedAt: now)
+        #expect(usage.menuTitle(now: now) == "25/35")
+        #expect(usage.menuTitle(now: resets) == "25/100")
+        #expect(usage.menuTitle(now: resets.addingTimeInterval(-7 * 86_400)) == "25/0")
     }
 
     @Test func weekFallsBackToLimitsList() throws {

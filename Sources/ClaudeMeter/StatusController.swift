@@ -110,7 +110,7 @@ final class StatusController: NSResponder {
         let text: String
         var color: NSColor? = nil
         if let usage {
-            text = usage.menuTitle
+            text = usage.menuTitle(now: Date())
             let worst = usage.highestUsed
             if problem != nil {
                 color = .secondaryLabelColor
