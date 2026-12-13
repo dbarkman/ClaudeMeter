@@ -110,8 +110,8 @@ final class StatusController: NSResponder {
         let text: String
         var color: NSColor? = nil
         if let usage {
-            text = "\(Int(usage.sessionUsed.rounded()))/\(Int(usage.weekUsed.rounded()))"
-            let worst = max(usage.sessionUsed, usage.weekUsed)
+            text = usage.menuTitle
+            let worst = usage.highestUsed
             if problem != nil {
                 color = .secondaryLabelColor
             } else if worst >= 90 {

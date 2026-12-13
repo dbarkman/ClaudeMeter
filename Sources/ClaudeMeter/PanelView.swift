@@ -19,7 +19,9 @@ struct PanelView: View {
             header
 
             if let usage = store.usage {
-                sessionCard(usage, now: now)
+                if let sessionUsed = usage.sessionUsed {
+                    sessionCard(usage, used: sessionUsed, now: now)
+                }
                 weekCard(usage, now: now)
             } else if store.problem == nil {
                 HStack {
@@ -60,7 +62,7 @@ struct PanelView: View {
         }
     }
 
-    private func sessionCard(_ usage: Usage, now: Date) -> some View {
+    private func sessionCard(_ usage: Usage, used: Double, now: Date) -> some View {
         let resetText: String
         let footnote: String?
         if let resetsAt = usage.sessionResetsAt {
@@ -73,9 +75,9 @@ struct PanelView: View {
         return MeterCard(
             title: "Current session",
             systemImage: "clock",
-            used: usage.sessionUsed,
+            used: used,
             marker: nil,
-            detail: "\(Int(usage.sessionLeft.rounded()))% left · \(resetText)",
+            detail: "\(Int(max(0, 100 - used).rounded()))% left · \(resetText)",
             footnote: footnote
         )
     }

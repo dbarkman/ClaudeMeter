@@ -46,22 +46,35 @@ public enum UsageService {
         return try parse(data, now: now)
     }
 
+    /// Reads the plan limits. The weekly limit is required. The five-hour session limit is
+    /// optional: plans without one (Max 20x) send `"five_hour": null`.
     public static func parse(_ data: Data, now: Date) throws -> Usage {
         guard
             let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-            let fiveHour = root["five_hour"] as? [String: Any],
-            let sevenDay = root["seven_day"] as? [String: Any],
-            let sessionUsed = number(fiveHour["utilization"]),
-            let weekUsed = number(sevenDay["utilization"])
+            let week = weekLimit(in: root)
         else { throw UsageProblem.badResponse }
 
+        let fiveHour = root["five_hour"] as? [String: Any]
         return Usage(
-            sessionUsed: sessionUsed,
-            sessionResetsAt: date(fiveHour["resets_at"]),
-            weekUsed: weekUsed,
-            weekResetsAt: date(sevenDay["resets_at"]) ?? Schedule.nextSundayEleven(after: now),
+            sessionUsed: fiveHour.flatMap { number($0["utilization"]) },
+            sessionResetsAt: fiveHour.flatMap { date($0["resets_at"]) },
+            weekUsed: week.used,
+            weekResetsAt: week.resetsAt ?? Schedule.nextSundayEleven(after: now),
             fetchedAt: now
         )
+    }
+
+    /// The weekly limit from `seven_day`, or else from the `weekly_all` entry of `limits`.
+    private static func weekLimit(in root: [String: Any]) -> (used: Double, resetsAt: Date?)? {
+        if let sevenDay = root["seven_day"] as? [String: Any], let used = number(sevenDay["utilization"]) {
+            return (used, date(sevenDay["resets_at"]))
+        }
+        let limits = root["limits"] as? [[String: Any]] ?? []
+        if let weekly = limits.first(where: { $0["kind"] as? String == "weekly_all" }),
+           let used = number(weekly["percent_precise"]) ?? number(weekly["percent"]) {
+            return (used, date(weekly["resets_at"]))
+        }
+        return nil
     }
 
     // MARK: - Sign-in

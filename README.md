@@ -4,14 +4,22 @@ A macOS menu bar meter for your Claude plan usage. It shows how much of the curr
 session and the current week you have used, so you can pace a long working day without
 opening Claude Code's `/usage` screen.
 
-The menu bar item reads `51/25`: 51% of the current session used, 25% of the week used.
-Its color follows the higher of the two.
+The menu bar item follows your plan's limits:
+
+| Plan | Menu bar | Meaning |
+|---|---|---|
+| Session and weekly limits (Pro, Max 5x) | `51/25` | 51% of the current session used, 25% of the week used |
+| Weekly limit only (Max 20x) | `25` | 25% of the week used |
+
+Its color follows the higher number. Switching plans needs no setup: ClaudeMeter reads
+which limits the plan has on every refresh.
 
 ## What the panel shows
 
 Hover over the menu bar item, or click it, to open the panel.
 
-- **Current session**: percent used, percent left, and when the session resets.
+- **Current session**: percent used, percent left, and when the session resets. Plans
+  with only a weekly limit don't show this card.
 - **This week**: percent used, with a tick marking how far through the week you are, so
   you can see at a glance whether you are on pace or ahead of it.
 - **Open at login** and **Quit**.

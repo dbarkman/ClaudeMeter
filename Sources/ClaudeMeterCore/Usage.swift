@@ -1,14 +1,17 @@
 import Foundation
 
 /// One reading of the Claude plan limits. Percentages are 0–100.
+///
+/// Some plans (Max 20x) have only a weekly limit; others (Pro, Max 5x) also have a
+/// five-hour session limit. `sessionUsed` is nil when the plan has no session limit.
 public struct Usage: Equatable {
-    public let sessionUsed: Double
+    public let sessionUsed: Double?
     public let sessionResetsAt: Date?
     public let weekUsed: Double
     public let weekResetsAt: Date
     public let fetchedAt: Date
 
-    public init(sessionUsed: Double, sessionResetsAt: Date?, weekUsed: Double, weekResetsAt: Date, fetchedAt: Date) {
+    public init(sessionUsed: Double?, sessionResetsAt: Date?, weekUsed: Double, weekResetsAt: Date, fetchedAt: Date) {
         self.sessionUsed = sessionUsed
         self.sessionResetsAt = sessionResetsAt
         self.weekUsed = weekUsed
@@ -16,7 +19,19 @@ public struct Usage: Equatable {
         self.fetchedAt = fetchedAt
     }
 
-    public var sessionLeft: Double { max(0, 100 - sessionUsed) }
+    public var hasSessionLimit: Bool { sessionUsed != nil }
+
+    public var sessionLeft: Double? { sessionUsed.map { max(0, 100 - $0) } }
+
+    /// The higher of the limits the plan has, which sets the menu bar color.
+    public var highestUsed: Double { max(sessionUsed ?? 0, weekUsed) }
+
+    /// The menu bar text: "51/25" (session/week), or "25" when the plan has only a weekly limit.
+    public var menuTitle: String {
+        let week = Int(weekUsed.rounded())
+        guard let sessionUsed else { return "\(week)" }
+        return "\(Int(sessionUsed.rounded()))/\(week)"
+    }
 
     /// How far through the current week we are, 0...1.
     public func weekElapsedFraction(now: Date) -> Double {

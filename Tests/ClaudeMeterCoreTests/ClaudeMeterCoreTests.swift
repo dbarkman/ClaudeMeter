@@ -27,6 +27,53 @@ struct ParsingTests {
         #expect(usage.weekResetsAt == Schedule.nextSundayEleven(after: now))
     }
 
+    @Test func weekOnlyPlanHasNoSession() throws {
+        // Max 20x: no session limit, so five_hour is null.
+        let json = """
+        {"five_hour":null,
+         "seven_day":{"utilization":29,"utilization_precise":28.1,"resets_at":"2026-12-13T18:00:00.194105+00:00"},
+         "limits":[{"kind":"weekly_all","percent":29,"percent_precise":28.1,"resets_at":"2026-12-13T17:59:59.704141+00:00"}]}
+        """
+        let usage = try UsageService.parse(Data(json.utf8), now: now)
+        #expect(usage.sessionUsed == nil)
+        #expect(usage.sessionLeft == nil)
+        #expect(!usage.hasSessionLimit)
+        #expect(usage.weekUsed == 29)
+        #expect(usage.menuTitle == "29")
+        #expect(usage.highestUsed == 29)
+    }
+
+    @Test func missingSessionKeyMeansNoSession() throws {
+        let usage = try UsageService.parse(Data(#"{"seven_day":{"utilization":12}}"#.utf8), now: now)
+        #expect(usage.sessionUsed == nil)
+        #expect(usage.menuTitle == "12")
+    }
+
+    @Test func sessionPlanShowsBoth() throws {
+        let json = #"{"five_hour":{"utilization":51.4},"seven_day":{"utilization":24.6}}"#
+        let usage = try UsageService.parse(Data(json.utf8), now: now)
+        #expect(usage.menuTitle == "51/25")
+        #expect(usage.highestUsed == 51.4)
+    }
+
+    @Test func weekFallsBackToLimitsList() throws {
+        let json = """
+        {"five_hour":null,"seven_day":null,
+         "limits":[{"kind":"weekly_scoped","percent":4},
+                   {"kind":"weekly_all","percent":29,"percent_precise":28.1,"resets_at":"2026-12-13T18:00:00Z"}]}
+        """
+        let usage = try UsageService.parse(Data(json.utf8), now: now)
+        #expect(usage.weekUsed == 28.1)
+        #expect(usage.weekResetsAt == ISO8601DateFormatter().date(from: "2026-12-13T18:00:00Z")!)
+        #expect(usage.sessionUsed == nil)
+    }
+
+    @Test func noWeeklyLimitIsUnexpected() {
+        #expect(throws: UsageProblem.badResponse) {
+            try UsageService.parse(Data(#"{"five_hour":{"utilization":10},"seven_day":null}"#.utf8), now: now)
+        }
+    }
+
     @Test func rejectsUnexpectedShape() {
         #expect(throws: UsageProblem.badResponse) {
             try UsageService.parse(Data(#"{"error":"nope"}"#.utf8), now: now)
